@@ -58,10 +58,11 @@ TEST_DATA = [
     "Va prendre la paraula l'Excm. Sr. Alcalde de la ciutat.",
     "La dona viu al 2n A.| Té dos gossos grans.", # error
     "L'Imperi romà va caure el 476 d. C. segons els historiadors.", # error
-    "a ciutat es va fundar al segle III a. C. al sud peninsular.",
+    "La ciutat es va fundar al segle III a. C. al sud peninsular.",
     "L'empresa Teleservei S. A. i la seva filial Telemòbil S. L. van signar l'acord.",
     "La cooperativa agrícola, Coop. del Sud, és al pol. ind. Nord.",
     "Sign.: El director general.",
     "P. D.: No t'oblidis de trucar al tel. d'emergències en cas de dubte.",
     "L'església de Ntra. Sra. de l'Assumpció és tombant a la cantonada",
+    "Va morir al 149 a. C.| Va ser enterrat a Roma."    
 ]

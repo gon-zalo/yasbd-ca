@@ -19,15 +19,14 @@ class CaRules(Rules):
         "sgt", "sgta", "cpl", "cpla",
 
         # Noble / Royal
-        "a", "m", "r", "s", "excm", "excma", "il·lm", 
-        "il·lma", "im", "ima",
+        "excm", "excma", "il·lm", "il·lma", "im", "ima",
+        "s.a", "s.a.r", "s.e", "s.m", "ss.aa", "ss.mm",
     }
 
-    # Case-sensitive pattern matching would cover the supress ones
-    REFERENCE_ABBRVS = (Rules.REFERENCE_ABBRVS - {"no", "vols", "vol"}) | {
+    REFERENCE_ABBRVS = (Rules.REFERENCE_ABBRVS - {"no"}) | {
         "pàg", "p", "núm", "n", "dir", "t", "trad", "assoc", "aprox",
         "cf", "incl", "cia", "seg", "par", "ap", "art", "cap", "ed",
-        "vol", "pròl", "cit",
+        "pròl", "cit",
     }
 
     CORP_ENTITY_ABBRVS = Rules.CORP_ENTITY_ABBRVS | {
@@ -39,14 +38,14 @@ class CaRules(Rules):
         "Unitat", "Mòdul", "Divisió",
     }
 
-    INLINE_ONLY_ABBRVS = Rules.INLINE_ONLY_ABBRVS - {"ca"} | {
-        "ext", "v", "veg", "c", "cró", "diag", "trav", "trv", 
+    INLINE_ONLY_ABBRVS = (Rules.INLINE_ONLY_ABBRVS - {"ca", "pen", "v"}) | {
+        "ext", "veg", "cró", "diag", "trav", "trv",
         "terr", "urb", "dept", "prov", "ed", "bxs", "bda",
-        "of", "av", "ctra", "pl", "bv", "b", "att", "sign", "apmt", "àt",
-        "bnc", "pol. ind", "rbla", "tel", "bl", "cant", "cas",
-        "cint", "com", "distr", "drec", "dta", "entl", "esc",
-        "esq", "fca", "hab", "parc", "pdís", "ptge", "pg", "pcta",
-        "pobl", "pta", "ptal", "pda", "ra", "ex", "ntra", "ntre"
+        "of", "av", "ctra", "pl", "bv", "att", "sign", "apmt", "àt",
+        "bnc", "pol. ind", "rbla", "tel", "bl", "cant",
+        "cint", "distr", "drec", "dta", "entl", "esc",
+        "esq", "fca", "hab", "pdís", "ptge", "pg", "pcta",
+        "pobl", "pta", "ptal", "pda", "ra", "ex", "ntra", "ntre",
     }
 
     DATE_ABBRVS = Rules.DATE_ABBRVS | {
@@ -58,6 +57,7 @@ class CaRules(Rules):
     COMMON_SENT_STARTERS = {
         # Articles
         "El", "La", "Els", "Les", "Un", "Una", "Uns", "Unes",
+        "L'",
 
         # Pronouns
         "Aquell", "Aquella", "Aquelles", "Aquells",
@@ -102,7 +102,35 @@ class CaRules(Rules):
                 (?!\s+(?:{cls.COMMON_STARTERS_PATTERN})\b)
             """, re.VERBOSE),
 
-            # (Attempt to handle) whitespace separated abbreviations (a. C., d. C.)
-            re.compile(r"\b[a-z]{1}\.(?=\s[A-Z]{1}\.)"),
+            # Lowercase c. (carrer), b. (barri/baixos), v. (vegeu/via)
+            # Case-sensitive so it won't block uppercase acronyms like IC-V., U.V., Pla B.
+            re.compile(rf"""
+                \b[cbv]\.
+                (?!\s+(?:{cls.COMMON_STARTERS_PATTERN})\b)
+            """, re.VERBOSE),
+
+            # Era abbreviations a. C. / d. C. (antes/después de Cristo), spaced or not
+            re.compile(r"\b[ad]\.(?=\s*C\.)"),
 
         ])
+
+        # Patterns to add missing boundaries to the end of sentences (i.e. when an abbreviation ends a sentence and is not detected as such)
+        cls.ADD_BOUNDARY_PATTERN = re.compile(
+            r"""
+            (?:
+                # Era abbreviations (a. C., d. C.)
+                \b[ad]\.\s*C\.
+                |
+                # Floor and apartment indicators (2º A., 3ª D)
+                \b\d+[rntè]\s+[A-Z]\.
+            )
+            (?=\s+[¿¡A-ZÁÉÍÓÚÑ])
+            """, re.X
+        )
+     
+    def post_process_boundaries(self, sentence_boundaries: set[int], text: str) -> None:    
+        super().post_process_boundaries(sentence_boundaries, text)
+
+        # Adding a boundary back at the end of a sentence
+        for match in self.ADD_BOUNDARY_PATTERN.finditer(text):
+            sentence_boundaries.add(match.end())
